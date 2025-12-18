@@ -20,12 +20,762 @@ let gameState = {
     weatherDuration: 3,
     // 技能系統
     skills: {
-        hunting: { level: 1, exp: 0, maxExp: 100 },
-        crafting: { level: 1, exp: 0, maxExp: 100 },
-        gathering: { level: 1, exp: 0, maxExp: 100 },
-        survival: { level: 1, exp: 0, maxExp: 100 }
+        hunting: { level: 1, exp: 0},
+        crafting: { level: 1, exp: 0},
+        gathering: { level: 1, exp: 0},
+        survival: { level: 1, exp: 0}
+    },
+    character: null,
+    maxCapacity: 20 
+};
+// ==================== 身分系統 ====================
+const characterClasses = {
+    hunter: {
+        id: 'hunter',
+        name: '獵人',
+        icon: '🏹',
+        description: '精通狩獵技巧的野外生存專家',
+        bonuses: {
+            hunting: 2,
+            survival: 1,
+            huntingSuccessRate: 0.3,
+            meatBonus: 0.5
+        },
+        startingItems: {
+            bow: 1,
+            rope: 2,
+            jerky: 2
+        },
+        startingEquipment: {
+            weapon: 'bow'
+        }
+    },
+    gatherer: {
+        id: 'gatherer',
+        name: '採集者',
+        icon: '🌿',
+        description: '熟知各種植物和草藥的自然行家',
+        bonuses: {
+            gathering: 2,
+            survival: 1,
+            gatheringBonus: 0.5,
+            herbEffect: 0.3
+        },
+        startingItems: {
+            herb: 3,
+            berry: 3,
+            rope: 2
+        }
+    },
+    craftsman: {
+        id: 'craftsman',
+        name: '工匠',
+        icon: '🔨',
+        description: '擅長製作各種工具和裝備的巧手匠人',
+        bonuses: {
+            crafting: 2,
+            gathering: 1,
+            craftingCostReduction: 0.3,
+            durabilityBonus: 0.5
+        },
+        startingItems: {
+            wood: 3,
+            stone: 3,
+            rope: 1
+        },
+        startingEquipment: {
+            weapon: 'axe'
+        }
+    },
+    explorer: {
+        id: 'explorer',
+        name: '探險家',
+        icon: '🗺️',
+        description: '經驗豐富的旅行者，適應力極強',
+        bonuses: {
+            survival: 2,
+            hunting: 1,
+            gathering: 1,
+            crafting: 1,
+            capacityBonus: 5,
+            movementCostReduction: 0.2
+        },
+        startingItems: {
+            fish: 2,
+            water: 2,
+            rope: 1
+        },
+        startingEquipment: {
+            accessory: 'waterBottle'
+        }
+    },
+    warrior: {
+        id: 'warrior',
+        name: '戰士',
+        icon: '⚔️',
+        description: '強壯勇敢的戰鬥專家，生命力頑強',
+        bonuses: {
+            hunting: 1,
+            survival: 1,
+            maxHealthBonus: 20,
+            combatDamageBonus: 0.25
+        },
+        startingItems: {
+            meat: 2,
+            water: 1
+        },
+        startingEquipment: {
+            weapon: 'spear',
+            armor: 'leatherArmor'
+        }
+    },
+    healer: {
+        id: 'healer',
+        name: '醫者',
+        icon: '💊',
+        description: '精通醫術的治療師，善於照顧傷患',
+        bonuses: {
+            gathering: 1,
+            crafting: 1,
+            healingBonus: 0.5,
+            diseaseResistance: 0.3
+        },
+        startingItems: {
+            herb: 5,
+            rope: 2,
+            water: 2
+        }
     }
 };
+
+let selectedCharacter = null;
+
+// 選擇身分
+function selectCharacter(characterId) {
+    selectedCharacter = characterId;
+    
+    // 移除所有選中狀態
+    document.querySelectorAll('.character-card').forEach(card => {
+        card.classList.remove('selected');
+    });
+    
+    // 添加選中狀態
+    const selectedCard = document.querySelector(`[data-character="${characterId}"]`);
+    selectedCard.classList.add('selected');
+    
+    // 啟用確認按鈕
+    document.getElementById('confirmCharacterBtn').disabled = false;
+}
+
+// 確認身分選擇
+function confirmCharacter() {
+    if (!selectedCharacter) return;
+    
+    const characterScreen = document.getElementById('characterScreen');
+    characterScreen.style.animation = 'fadeOut 0.5s ease-out forwards';
+    
+    setTimeout(() => {
+        characterScreen.classList.add('hidden');
+        initializeWithCharacter(selectedCharacter);
+    }, 500);
+}
+
+// 根據身分初始化遊戲
+function initializeWithCharacter(characterId) {
+    const character = characterClasses[characterId];
+    
+    // 保存選擇的身分
+    gameState.character = characterId;
+    
+    // 應用技能加成
+    if (character.bonuses.hunting) {
+        gameState.skills.hunting.level += character.bonuses.hunting;
+    }
+    if (character.bonuses.gathering) {
+        gameState.skills.gathering.level += character.bonuses.gathering;
+    }
+    if (character.bonuses.crafting) {
+        gameState.skills.crafting.level += character.bonuses.crafting;
+    }
+    if (character.bonuses.survival) {
+        gameState.skills.survival.level += character.bonuses.survival;
+    }
+    
+    // 應用最大生命值加成
+    if (character.bonuses.maxHealthBonus) {
+        gameState.health += character.bonuses.maxHealthBonus;
+    }
+    
+    // 應用背包容量加成
+    if (character.bonuses.capacityBonus) {
+        gameState.maxCapacity += character.bonuses.capacityBonus;
+    }
+    
+    // 添加起始物品
+    for (let itemId in character.startingItems) {
+        const quantity = character.startingItems[itemId];
+        gameState.inventory[itemId] = (gameState.inventory[itemId] || 0) + quantity;
+    }
+    
+    // 裝備起始裝備
+    if (character.startingEquipment) {
+        for (let slot in character.startingEquipment) {
+            const equipId = character.startingEquipment[slot];
+            if (equipmentTypes[equipId]) {
+                currentEquipment[slot] = {
+                    id: equipId,
+                    durability: equipmentTypes[equipId].durability
+                };
+            }
+        }
+    }
+    
+    // 初始化遊戲
+    changeWeather();
+    updateSkillUI();
+    updateEquipmentUI();
+    updateStatusEffectsUI();
+    updateUI();
+    updateInventory();
+    showNode(gameState.currentNode);
+    updateAchievementUI();
+    startGameLoop();
+    
+    // 顯示歡迎訊息
+    const storyText = document.getElementById('storyText');
+    storyText.innerHTML = `<h2>🎭 ${character.icon} ${character.name}</h2><p>${character.description}</p><p>你的荒野求生之旅開始了...</p>`;
+}
+
+// 獲取身分加成
+function getCharacterBonus(bonusType) {
+    if (!gameState.character) return 0;
+    const character = characterClasses[gameState.character];
+    return character.bonuses[bonusType] || 0;
+}
+function hasCharacterBonus(bonusType) {
+    return getCharacterBonus(bonusType) > 0;
+}
+
+// 修改 startGame 函數
+function startGame() {
+    const tutorialScreen = document.getElementById('tutorialScreen');
+    tutorialScreen.style.animation = 'fadeOut 0.5s ease-out forwards';
+    
+    setTimeout(() => {
+        tutorialScreen.classList.add('hidden');
+        
+        // 檢查是否有自動存檔
+        const hasAutoSave = localStorage.getItem('wildernessGame_auto');
+        if (hasAutoSave && confirm('發現自動存檔，是否繼續上次的遊戲？')) {
+            loadGame('auto');
+        } else {
+            // 顯示身分選擇畫面
+            document.getElementById('characterScreen').classList.remove('hidden');
+        }
+    }, 500);
+}
+
+
+// ==================== 成就系統 ====================
+const achievements = {
+    firstHunt: {
+        id: 'firstHunt',
+        icon: '🏹',
+        title: '首次狩獵',
+        description: '成功獵殺第一個動物',
+        reward: '狩獵經驗 +50',
+        unlocked: false,
+        progress: 0,
+        maxProgress: 1
+    },
+    firstCraft: {
+        id: 'firstCraft',
+        icon: '🔨',
+        title: '工匠學徒',
+        description: '製作第一個工具',
+        reward: '製作經驗 +50',
+        unlocked: false,
+        progress: 0,
+        maxProgress: 1
+    },
+    survivor7Days: {
+        id: 'survivor7Days',
+        icon: '📅',
+        title: '生存者',
+        description: '在荒野中生存7天',
+        reward: '生存經驗 +100',
+        unlocked: false,
+        progress: 0,
+        maxProgress: 7
+    },
+    survivor30Days: {
+        id: 'survivor30Days',
+        icon: '🏆',
+        title: '荒野大師',
+        description: '在荒野中生存30天',
+        reward: '所有技能經驗 +200',
+        unlocked: false,
+        progress: 0,
+        maxProgress: 30
+    },
+    hunter10: {
+        id: 'hunter10',
+        icon: '🎯',
+        title: '經驗獵手',
+        description: '成功獵殺10個動物',
+        reward: '狩獵技能 +1級',
+        unlocked: false,
+        progress: 0,
+        maxProgress: 10
+    },
+    exploreAll: {
+        id: 'exploreAll',
+        icon: '🗺️',
+        title: '探險家',
+        description: '探索所有地點',
+        reward: '探索經驗 +150',
+        unlocked: false,
+        progress: 0,
+        maxProgress: 5,
+        checkProgress: () => {
+            let count = 0;
+            if (gameState.hasVisitedMountain) count++;
+            if (gameState.hasVisitedSwamp) count++;
+            if (gameState.hasVisitedRuins) count++;
+            if (gameState.hasBuiltShelter) count++;
+            count++; // 森林和河邊算已探索
+            return count;
+        }
+    },
+    skillMaster: {
+        id: 'skillMaster',
+        icon: '⭐',
+        title: '技能大師',
+        description: '將任意技能提升到10級',
+        reward: '經驗獲取 +20%',
+        unlocked: false,
+        progress: 0,
+        maxProgress: 10
+    },
+    craftAll: {
+        id: 'craftAll',
+        icon: '🛠️',
+        title: '全能工匠',
+        description: '製作所有類型的工具',
+        reward: '製作技能 +2級',
+        unlocked: false,
+        progress: 0,
+        maxProgress: 5
+    },
+    richCollector: {
+        id: 'richCollector',
+        icon: '💰',
+        title: '收藏家',
+        description: '同時擁有10種不同物品',
+        reward: '背包容量 +5',
+        unlocked: false,
+        progress: 0,
+        maxProgress: 10
+    },
+    healthMaster: {
+        id: 'healthMaster',
+        icon: '❤️',
+        title: '完美狀態',
+        description: '維持滿血、滿飽食、滿水分度過一整天',
+        reward: '最大生命值 +10',
+        unlocked: false,
+        progress: 0,
+        maxProgress: 1
+    },
+    buildHome: {
+        id: 'buildHome',
+        icon: '🏠',
+        title: '安家立業',
+        description: '建造庇護所並生起火堆',
+        reward: '建築經驗 +100',
+        unlocked: false,
+        progress: 0,
+        maxProgress: 2
+    },
+    weatherSurvivor: {
+        id: 'weatherSurvivor',
+        icon: '⛈️',
+        title: '風暴倖存者',
+        description: '在暴風雨中生存下來',
+        reward: '生存經驗 +75',
+        unlocked: false,
+        progress: 0,
+        maxProgress: 1
+    },
+    treasureHunter: {
+        id: 'treasureHunter',
+        icon: '🗿',
+        title: '尋寶獵人',
+        description: '找到5個古代遺物',
+        reward: '稀有物品發現率 +10%',
+        unlocked: false,
+        progress: 0,
+        maxProgress: 5
+    },
+    masterCrafter: {
+        id: 'masterCrafter',
+        icon: '👑',
+        title: '傳奇工匠',
+        description: '製作弓箭、斧頭、長矛',
+        reward: '製作速度 +30%',
+        unlocked: false,
+        progress: 0,
+        maxProgress: 3
+    },
+    deathDefy: {
+        id: 'deathDefy',
+        icon: '💀',
+        title: '死裡逃生',
+        description: '在生命值低於10時恢復到滿血',
+        reward: '額外生命 +20',
+        unlocked: false,
+        progress: 0,
+        maxProgress: 1
+    }
+};
+
+// 檢查成就
+function checkAchievement(achievementId, increment = 1) {
+    const achievement = achievements[achievementId];
+    if (!achievement || achievement.unlocked) return;
+    
+    // 特殊檢查函數
+    if (achievement.checkProgress) {
+        achievement.progress = achievement.checkProgress();
+    } else {
+        achievement.progress += increment;
+    }
+    
+    // 檢查是否解鎖
+    if (achievement.progress >= achievement.maxProgress) {
+        unlockAchievement(achievementId);
+    }
+    
+    updateAchievementUI();
+}
+
+// 解鎖成就
+function unlockAchievement(achievementId) {
+    const achievement = achievements[achievementId];
+    if (!achievement || achievement.unlocked) return;
+    
+    achievement.unlocked = true;
+    showAchievementNotification(achievement);
+    giveAchievementReward(achievement);
+    saveGame('auto'); // 自動保存
+}
+
+// 顯示成就通知
+function showAchievementNotification(achievement) {
+    const notification = document.getElementById('achievementNotification');
+    notification.innerHTML = `
+        <h3>${achievement.icon} 成就解鎖！</h3>
+        <p><strong>${achievement.title}</strong></p>
+        <p>${achievement.description}</p>
+        <p class="reward-text">🎁 獎勵：${achievement.reward}</p>
+    `;
+    notification.classList.add('show');
+    
+    setTimeout(() => {
+        notification.classList.remove('show');
+    }, 4000);
+}
+
+// 給予成就獎勵
+function giveAchievementReward(achievement) {
+    switch(achievement.id) {
+        case 'firstHunt':
+            gainExp('hunting', 50);
+            break;
+        case 'firstCraft':
+            gainExp('crafting', 50);
+            break;
+        case 'survivor7Days':
+            gainExp('survival', 100);
+            break;
+        case 'survivor30Days':
+            gainExp('hunting', 200);
+            gainExp('crafting', 200);
+            gainExp('gathering', 200);
+            gainExp('survival', 200);
+            break;
+        case 'hunter10':
+            if (gameState.skills.hunting) {
+                gameState.skills.hunting.level++;
+                updateSkillUI();
+            }
+            break;
+        case 'exploreAll':
+            gainExp('survival', 150);
+            break;
+        case 'craftAll':
+            if (gameState.skills.crafting) {
+                gameState.skills.crafting.level += 2;
+                updateSkillUI();
+            }
+            break;
+        case 'buildHome':
+            gainExp('crafting', 100);
+            break;
+        case 'weatherSurvivor':
+            gainExp('survival', 75);
+            break;
+        case 'treasureHunter':
+            // 稀有物品發現率提升（可以在後續實現）
+            break;
+        case 'masterCrafter':
+            // 製作速度提升（可以在後續實現）
+            break;
+        case 'deathDefy':
+            gameState.health = Math.min(120, gameState.health + 20);
+            updateUI();
+            break;
+    }
+}
+
+// 更新成就UI
+function updateAchievementUI() {
+    const unlockedCount = Object.values(achievements).filter(a => a.unlocked).length;
+    const totalCount = Object.keys(achievements).length;
+    
+    document.getElementById('achievementCount').textContent = unlockedCount;
+    document.getElementById('totalAchievements').textContent = totalCount;
+}
+
+// 切換成就窗口
+function toggleAchievements() {
+    const modal = document.getElementById('achievementModal');
+    modal.classList.toggle('show');
+    
+    if (modal.classList.contains('show')) {
+        renderAchievements();
+    }
+}
+
+// 渲染成就列表
+function renderAchievements() {
+    const list = document.getElementById('achievementList');
+    list.innerHTML = '';
+    
+    for (let key in achievements) {
+        const achievement = achievements[key];
+        const div = document.createElement('div');
+        div.className = `achievement-item ${achievement.unlocked ? 'unlocked' : 'locked'}`;
+        
+        let progressText = '';
+        if (!achievement.unlocked && achievement.maxProgress > 1) {
+            progressText = `<div class="achievement-progress">進度：${achievement.progress}/${achievement.maxProgress}</div>`;
+        }
+        
+        div.innerHTML = `
+            <div class="achievement-icon">${achievement.icon}</div>
+            <div class="achievement-info">
+                <div class="achievement-title">${achievement.title}</div>
+                <div class="achievement-desc">${achievement.description}</div>
+                ${achievement.unlocked ? `<div class="achievement-reward">✅ 已解鎖</div>` : progressText}
+                ${!achievement.unlocked ? `<div class="achievement-reward">🎁 ${achievement.reward}</div>` : ''}
+            </div>
+        `;
+        list.appendChild(div);
+    }
+}
+
+// ==================== 存檔系統 ====================
+
+// 快速存檔
+function quickSave() {
+    saveGame('quick');
+    showSaveNotification('快速存檔成功！');
+}
+
+// 保存遊戲
+function saveGame(slotName) {
+    const saveData = {
+        gameState: JSON.parse(JSON.stringify(gameState)),
+        achievements: JSON.parse(JSON.stringify(achievements)),
+        timestamp: Date.now(),
+        version: '1.0'
+    };
+    
+    try {
+        localStorage.setItem(`wildernessGame_${slotName}`, JSON.stringify(saveData));
+        return true;
+    } catch (e) {
+        console.error('存檔失敗:', e);
+        alert('存檔失敗！可能是瀏覽器儲存空間不足。');
+        return false;
+    }
+}
+
+// 載入遊戲
+function loadGame(slotName) {
+    try {
+        const saveData = localStorage.getItem(`wildernessGame_${slotName}`);
+        if (!saveData) return false;
+        
+        const data = JSON.parse(saveData);
+        
+        // 恢復遊戲狀態
+        Object.assign(gameState, data.gameState);
+        Object.assign(achievements, data.achievements);
+        
+        // 確保身分資訊被載入
+        if (!gameState.character && data.gameState.character) {
+            gameState.character = data.gameState.character;
+        }
+        
+        // 更新UI
+        changeWeather();
+        updateUI();
+        updateSkillUI();
+        updateWeatherUI();
+        updateInventory();
+        updateAchievementUI();
+        updateEquipmentUI();
+        updateStatusEffectsUI();
+        showNode(gameState.currentNode);
+        startGameLoop();
+        
+        showSaveNotification('讀取存檔成功！');
+        
+        // 隱藏身分選擇和教學畫面
+        document.getElementById('characterScreen').classList.add('hidden');
+        document.getElementById('tutorialScreen').classList.add('hidden');
+        
+        return true;
+    } catch (e) {
+        console.error('讀檔失敗:', e);
+        alert('讀檔失敗！存檔可能已損壞。');
+        return false;
+    }
+}
+
+// 刪除存檔
+function deleteSave(slotName) {
+    if (confirm('確定要刪除這個存檔嗎？此操作無法撤銷！')) {
+        localStorage.removeItem(`wildernessGame_${slotName}`);
+        renderSaveSlots();
+        showSaveNotification('存檔已刪除');
+    }
+}
+
+// 獲取存檔信息
+function getSaveInfo(slotName) {
+    try {
+        const saveData = localStorage.getItem(`wildernessGame_${slotName}`);
+        if (!saveData) return null;
+        
+        const data = JSON.parse(saveData);
+        return {
+            day: data.gameState.day,
+            health: Math.floor(data.gameState.health),
+            location: data.gameState.currentNode,
+            timestamp: data.timestamp
+        };
+    } catch (e) {
+        return null;
+    }
+}
+
+// 切換存檔菜單
+function toggleSaveMenu() {
+    const modal = document.getElementById('saveModal');
+    modal.classList.toggle('show');
+    
+    if (modal.classList.contains('show')) {
+        renderSaveSlots();
+    }
+}
+
+// 渲染存檔槽
+function renderSaveSlots() {
+    const container = document.getElementById('saveSlots');
+    container.innerHTML = '';
+    
+    const slots = ['slot1', 'slot2', 'slot3', 'auto', 'quick'];
+    const slotNames = {
+        slot1: '存檔位置 1',
+        slot2: '存檔位置 2',
+        slot3: '存檔位置 3',
+        auto: '自動存檔',
+        quick: '快速存檔'
+    };
+    
+    slots.forEach(slotName => {
+        const saveInfo = getSaveInfo(slotName);
+        const div = document.createElement('div');
+        div.className = `save-slot ${saveInfo ? 'has-data' : 'empty'}`;
+        
+        if (saveInfo) {
+            const date = new Date(saveInfo.timestamp);
+            const dateStr = `${date.getMonth() + 1}/${date.getDate()} ${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
+            
+            div.innerHTML = `
+                <div class="slot-header">
+                    <div class="slot-title">${slotNames[slotName]}</div>
+                    <div class="slot-actions">
+                        ${slotName !== 'auto' ? `<button class="slot-btn save" onclick="saveGame('${slotName}'); renderSaveSlots(); showSaveNotification('存檔成功！')">保存</button>` : ''}
+                        <button class="slot-btn load" onclick="loadGame('${slotName}'); toggleSaveMenu()">載入</button>
+                        ${slotName !== 'auto' ? `<button class="slot-btn delete" onclick="deleteSave('${slotName}')">刪除</button>` : ''}
+                    </div>
+                </div>
+                <div class="slot-info">
+                    <div class="info-item">
+                        <span class="info-label">📅 天數：</span>
+                        <span>第 ${saveInfo.day} 天</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">❤️ 健康：</span>
+                        <span>${saveInfo.health}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">🕐 時間：</span>
+                        <span>${dateStr}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">📍 位置：</span>
+                        <span>${gameNodes[saveInfo.location]?.location || '未知'}</span>
+                    </div>
+                </div>
+            `;
+        } else {
+            div.innerHTML = `
+                <div class="slot-header">
+                    <div class="slot-title">${slotNames[slotName]}</div>
+                    <div class="slot-actions">
+                        ${slotName !== 'auto' && slotName !== 'quick' ? `<button class="slot-btn save" onclick="saveGame('${slotName}'); renderSaveSlots(); showSaveNotification('存檔成功！')">保存到此位置</button>` : ''}
+                    </div>
+                </div>
+                <div class="slot-empty-text">空存檔位置</div>
+            `;
+        }
+        
+        container.appendChild(div);
+    });
+}
+
+// 顯示存檔通知
+function showSaveNotification(message) {
+    const notification = document.getElementById('achievementNotification');
+    notification.innerHTML = `
+        <h3>💾 ${message}</h3>
+    `;
+    notification.classList.add('show');
+    
+    setTimeout(() => {
+        notification.classList.remove('show');
+    }, 2000);
+}
+
+// 自動存檔（每次做選擇時觸發）
+function autoSave() {
+    saveGame('auto');
+}
 
 // ==================== 物品定義 ====================
 const items = {
@@ -43,9 +793,442 @@ const items = {
     bow: { name: '弓箭', icon: '🏹' },
     trap: { name: '陷阱', icon: '🪤' },
     artifact: { name: '古代遺物', icon: '🗿' },
-    mushroom: { name: '蘑菇', icon: '🍄' }
+    mushroom: { name: '蘑菇', icon: '🍄' },
+    jerky: { name: '肉乾', icon: '🥩' },
+    bread: { name: '麵包', icon: '🍞' },
+    bandage: { name: '繃帶', icon: '🩹' },
+};
+// 裝備系統繁體中文
+const equipmentTypes = {
+    spear: {
+        name: '長矛',
+        description: '簡單的木製長矛，適合近距離狩獵'
+    },
+    bow: {
+        name: '弓箭',
+        description: '遠程武器，大幅提高狩獵成功率'
+    },
+    axe: {
+        name: '斧頭',
+        description: '不僅可以戰鬥，還能提高木材採集效率'
+    },
+    leatherArmor: {
+        name: '獸皮衣',
+        description: '用獸皮製成的衣服，提供基礎防護和保暖'
+    },
+    reinforcedArmor: {
+        name: '強化護甲',
+        description: '用獸皮和石頭加固的護甲，提供更好的防護'
+    },
+    smallBag: {
+        name: '小背包',
+        description: '增加5格背包容量'
+    },
+    largeBag: {
+        name: '大背包',
+        description: '增加10格背包容量'
+    },
+    waterBottle: {
+        name: '水袋',
+        description: '可攜帶5份水，降低口渴速度20%'
+    },
+    compass: {
+        name: '指南針',
+        description: '移動速度提升30%，永不損壞'
+    }
 };
 
+// 当前装备
+const currentEquipment = {
+    weapon: null,
+    armor: null,
+    bag: null,
+    accessory: null
+};
+
+// 装备物品
+function equipItem(itemId) {
+    const equipment = equipmentTypes[itemId];
+    if (!equipment) return false;
+    
+    // 检查是否有这个物品
+    if (!hasItem(itemId)) {
+        alert('你没有这个装备！');
+        return false;
+    }
+    
+    // 卸下当前装备
+    if (currentEquipment[equipment.type]) {
+        unequipItem(equipment.type);
+    }
+    
+    // 装备新物品
+    currentEquipment[equipment.type] = {
+        id: itemId,
+        durability: equipment.durability
+    };
+    
+    // 从背包移除
+    removeItem(itemId, 1);
+    
+    updateEquipmentUI();
+    return true;
+}
+
+// 卸下装备
+function unequipItem(slotType) {
+    const equipped = currentEquipment[slotType];
+    if (!equipped) return false;
+    
+    // 放回背包
+    addItem(equipped.id, 1);
+    
+    // 清空装备槽
+    currentEquipment[slotType] = null;
+    
+    updateEquipmentUI();
+    return true;
+}
+
+// 更新装备UI
+function updateEquipmentUI() {
+    const slots = ['weapon', 'armor', 'bag', 'accessory'];
+    
+    slots.forEach(slotType => {
+        const slotElement = document.getElementById(`${slotType}Slot`);
+        const equipped = currentEquipment[slotType];
+        const slotDiv = document.querySelector(`[data-slot="${slotType}"]`);
+        
+        if (equipped) {
+            const equipData = equipmentTypes[equipped.id];
+            slotElement.textContent = equipData.name;
+            slotDiv.classList.add('equipped');
+            
+            // 显示耐久度
+            let durabilityHTML = slotDiv.querySelector('.equipment-durability');
+            if (!durabilityHTML) {
+                durabilityHTML = document.createElement('div');
+                durabilityHTML.className = 'equipment-durability';
+                durabilityHTML.innerHTML = '<div class="durability-bar"></div>';
+                slotDiv.appendChild(durabilityHTML);
+            }
+            
+            const durabilityPercent = (equipped.durability / equipData.maxDurability) * 100;
+            const durabilityBar = durabilityHTML.querySelector('.durability-bar');
+            durabilityBar.style.width = durabilityPercent + '%';
+            
+            if (durabilityPercent < 30) {
+                durabilityBar.classList.add('low');
+            } else if (durabilityPercent < 60) {
+                durabilityBar.classList.add('medium');
+            } else {
+                durabilityBar.classList.remove('low', 'medium');
+            }
+        } else {
+            slotElement.textContent = '空';
+            slotDiv.classList.remove('equipped');
+            const durabilityHTML = slotDiv.querySelector('.equipment-durability');
+            if (durabilityHTML) durabilityHTML.remove();
+        }
+    });
+}
+
+// 装备磨损
+function damageEquipment(slotType, damage = 1) {
+    const equipped = currentEquipment[slotType];
+    if (!equipped) return;
+    
+    equipped.durability -= damage;
+    
+    if (equipped.durability <= 0) {
+        alert(`你的${equipmentTypes[equipped.id].name}已损坏！`);
+        currentEquipment[slotType] = null;
+    }
+    
+    updateEquipmentUI();
+}
+
+// 获取装备加成
+function getEquipmentBonus(statName) {
+    let bonus = 0;
+    
+    for (let slotType in currentEquipment) {
+        const equipped = currentEquipment[slotType];
+        if (equipped) {
+            const equipData = equipmentTypes[equipped.id];
+            if (equipData.stats[statName]) {
+                bonus += equipData.stats[statName];
+            }
+        }
+    }
+    
+    return bonus;
+}
+
+// 疾病系統繁體中文
+const diseaseTypes = {
+    cold: {
+        name: '感冒',
+        description: '你感冒了，體力下降',
+        cure: '休息並使用藥草',
+        causes: ['雨天未庇護', '夜晚溫度過低']
+    },
+    poisoned: {
+        name: '中毒',
+        description: '你中毒了，持續失血',
+        cure: '使用藥草',
+        causes: ['食用有毒蘑菇', '被毒蛇咬傷']
+    },
+    broken: {
+        name: '骨折',
+        description: '你的骨頭斷了，行動困難',
+        cure: '長時間休息',
+        causes: ['從高處跌落', '被熊攻擊']
+    },
+    exhausted: {
+        name: '疲勞',
+        description: '你太累了，所有行動效率降低',
+        cure: '睡覺休息',
+        causes: ['長時間不休息']
+    },
+    overheated: {
+        name: '中暑',
+        description: '天氣太熱，你中暑了',
+        cure: '喝水並找陰涼處',
+        causes: ['晴天長時間曝曬']
+    },
+    freezing: {
+        name: '失溫',
+        description: '你的體溫過低',
+        cure: '生火取暖或穿上護甲',
+        causes: ['暴風雨中無護甲', '夜晚無火堆']
+    },
+    wellFed: {
+        name: '飽食',
+        description: '你吃得很好，體力充沛',
+        isPositive: true,
+        causes: ['進食優質食物']
+    },
+    blessed: {
+        name: '祝福',
+        description: '古代遺物的神秘力量保護著你',
+        isPositive: true,
+        causes: ['攜帶古代遺物']
+    }
+};
+
+// 当前状态效果
+const activeEffects = {};
+
+// 添加状态效果
+function addStatusEffect(effectId, duration = 24) {
+    const effect = diseaseTypes[effectId];
+    if (!effect) return;
+    
+    // 如果已存在，延长时间
+    if (activeEffects[effectId]) {
+        activeEffects[effectId].duration += duration;
+    } else {
+        activeEffects[effectId] = {
+            ...effect,
+            duration: duration,
+            startTime: Date.now()
+        };
+        
+        // 显示通知（负面效果）
+        if (!effect.isPositive) {
+            showStatusNotification(effect, true);
+        }
+    }
+    
+    updateStatusEffectsUI();
+}
+
+// 移除状态效果
+function removeStatusEffect(effectId) {
+    const effect = activeEffects[effectId];
+    if (!effect) return;
+    
+    delete activeEffects[effectId];
+    
+    // 显示治愈通知
+    if (!effect.isPositive) {
+        showStatusNotification(effect, false);
+    }
+    
+    updateStatusEffectsUI();
+}
+
+// 更新状态效果（每小时调用）
+function updateStatusEffects(hours = 1) {
+    for (let effectId in activeEffects) {
+        const effect = activeEffects[effectId];
+        effect.duration -= hours;
+        
+        // 应用持续伤害
+        if (effect.effects.healthLoss) {
+            changeHealth(-effect.effects.healthLoss * hours);
+        }
+        
+        // 持续时间结束
+        if (effect.duration <= 0) {
+            removeStatusEffect(effectId);
+        }
+    }
+    
+    updateStatusEffectsUI();
+}
+
+// 显示状态通知
+function showStatusNotification(effect, isAdded) {
+    const notification = document.getElementById('achievementNotification');
+    notification.innerHTML = `
+        <h3>${effect.icon} ${isAdded ? '获得状态' : '状态解除'}</h3>
+        <p><strong>${effect.name}</strong></p>
+        <p>${effect.description}</p>
+        ${isAdded && effect.cure ? `<p class="reward-text">💊 治疗方法：${effect.cure}</p>` : ''}
+    `;
+    notification.style.background = isAdded && !effect.isPositive ? 
+        'linear-gradient(135deg, #e74c3c 0%, #c0392b 100%)' : 
+        'linear-gradient(135deg, #27ae60 0%, #229954 100%)';
+    notification.classList.add('show');
+    
+    setTimeout(() => {
+        notification.classList.remove('show');
+        notification.style.background = '';
+    }, 3000);
+}
+
+// 更新状态效果UI
+function updateStatusEffectsUI() {
+    const container = document.getElementById('statusEffectsList');
+    container.innerHTML = '';
+    
+    const effectCount = Object.keys(activeEffects).length;
+    
+    if (effectCount === 0) {
+        container.innerHTML = '<div class="no-effects">无异常状态</div>';
+        return;
+    }
+    
+    for (let effectId in activeEffects) {
+        const effect = activeEffects[effectId];
+        const div = document.createElement('div');
+        div.className = `status-effect-item ${effect.isPositive ? 'positive' : 'negative'}`;
+        
+        const durationText = effect.duration > 24 ? 
+            `${Math.floor(effect.duration / 24)}天` : 
+            `${Math.floor(effect.duration)}小时`;
+        
+        div.innerHTML = `
+            <div class="effect-icon">${effect.icon}</div>
+            <div class="effect-info">
+                <div class="effect-name">${effect.name} (${durationText})</div>
+                <div class="effect-desc">${effect.description}</div>
+                ${effect.cure ? `<div class="effect-cure">💊 ${effect.cure}</div>` : ''}
+            </div>
+        `;
+        container.appendChild(div);
+    }
+}
+
+// 获取状态效果影响
+function getStatusEffectModifier(type) {
+    let modifier = 1.0;
+    let addition = 0;
+    
+    for (let effectId in activeEffects) {
+        const effect = activeEffects[effectId];
+        
+        if (effect.effects[type]) {
+            if (type.includes('Rate') || type.includes('Speed') || type === 'allSkills') {
+                modifier *= (1 + effect.effects[type]);
+            } else {
+                addition += effect.effects[type];
+            }
+        }
+    }
+    
+    return { modifier, addition };
+}
+
+// 尝试治疗疾病
+function tryHealDisease(diseaseId) {
+    const effect = activeEffects[diseaseId];
+    if (!effect) return false;
+    
+    switch(diseaseId) {
+        case 'cold':
+            if (hasItem('herb', 2)) {
+                removeItem('herb', 2);
+                removeStatusEffect('cold');
+                return true;
+            }
+            break;
+        case 'poisoned':
+            if (hasItem('herb', 1)) {
+                removeItem('herb', 1);
+                removeStatusEffect('poisoned');
+                return true;
+            }
+            break;
+        case 'broken':
+            // 需要长时间休息
+            return false;
+        case 'exhausted':
+            // 需要睡觉
+            return false;
+        case 'overheated':
+            if (hasItem('water', 2)) {
+                removeItem('water', 2);
+                removeStatusEffect('overheated');
+                return true;
+            }
+            break;
+        case 'freezing':
+            if (gameState.hasFire || currentEquipment.armor) {
+                removeStatusEffect('freezing');
+                return true;
+            }
+            break;
+    }
+    
+    return false;
+}
+
+// 检查环境疾病触发
+function checkEnvironmentalDiseases() {
+    const weather = weatherTypes[gameState.weather];
+    
+    // 雨天或暴风雨未庇护 -> 感冒
+    if ((gameState.weather === 'rainy' || gameState.weather === 'storm') && 
+        !gameState.hasBuiltShelter && 
+        !currentEquipment.armor && 
+        Math.random() < 0.3) {
+        addStatusEffect('cold', 48);
+    }
+    
+    // 暴风雨未庇护 -> 失温
+    if (gameState.weather === 'storm' && 
+        !gameState.hasBuiltShelter && 
+        !getEquipmentBonus('coldResist') &&
+        Math.random() < 0.4) {
+        addStatusEffect('freezing', 24);
+    }
+    
+    // 晴天长时间暴晒 -> 中暑
+    if (gameState.weather === 'sunny' && 
+        gameState.timeOfDay === 'afternoon' &&
+        !getEquipmentBonus('heatResist') &&
+        Math.random() < 0.2) {
+        addStatusEffect('overheated', 12);
+    }
+    
+    // 长时间不休息 -> 疲劳
+    if (timeCounter >= 20 && Math.random() < 0.3) {
+        addStatusEffect('exhausted', 24);
+    }
+}
 // ==================== 天氣系統 ====================
 const weatherTypes = {
     sunny: {
@@ -204,53 +1387,69 @@ const timeLabels = {
     night: '🌙 夜晚'
 };
 
-// 時間推進
+// 时间推进（修改版）
 function passTime(hours) {
     const weather = weatherTypes[gameState.weather] || weatherTypes.sunny;
     const survivalBonus = getSkillBonus('survival');
     
-    // 天氣影響移動時間
-    const actualHours = hours * (weather.moveSpeed || 1.0);
+    // 状态效果影响
+    const speedModifier = getStatusEffectModifier('moveSpeed');
+    const effectiveSpeed = weather.moveSpeed * speedModifier.modifier;
+    
+    // 装备影响移动速度
+    const travelSpeedBonus = getEquipmentBonus('travelSpeed');
+    const actualHours = hours * effectiveSpeed / (1 + travelSpeedBonus);
+    
     timeCounter += actualHours;
     
-    // 每4小時換一個時段
+    // 每4小时换一个时段
     if (timeCounter >= 4) {
         timeCounter = 0;
         const times = ['morning', 'afternoon', 'evening', 'night'];
         const currentIndex = times.indexOf(gameState.timeOfDay);
         gameState.timeOfDay = times[(currentIndex + 1) % times.length];
         
-        // 如果回到早晨，天數+1
+        // 更新状态效果
+        updateStatusEffects(4);
+        
+        // 检查环境疾病
+        checkEnvironmentalDiseases();
+        
         if (gameState.timeOfDay === 'morning') {
             gameState.day++;
             
-            // 天氣變化
             gameState.weatherDuration--;
             if (gameState.weatherDuration <= 0) {
                 changeWeather();
             }
+            
+            // 检查生存成就
+            checkAchievement('survivor7Days', gameState.day >= 7 ? 1 : 0);
+            checkAchievement('survivor30Days', gameState.day >= 30 ? 1 : 0);
         }
         
-        // 生存技能經驗
         gainExp('survival', 5);
     }
     
-    // 隨時間降低數值（生存技能減少消耗）
-    const hungerLoss = 5 * actualHours * (weather.hungerRate || 1.0) / survivalBonus;
-    const thirstLoss = 7 * actualHours * (weather.thirstRate || 1.0) / survivalBonus;
+    // 状态效果影响消耗速率
+    const hungerRateModifier = getStatusEffectModifier('hungerRate');
+    const thirstRateModifier = getStatusEffectModifier('thirstRate');
+    const thirstReduction = getEquipmentBonus('thirstReduction');
+    
+    const hungerLoss = 5 * actualHours * weather.hungerRate * hungerRateModifier.modifier / survivalBonus;
+    const thirstLoss = 7 * actualHours * weather.thirstRate * thirstRateModifier.modifier * (1 - thirstReduction) / survivalBonus;
     
     changeHunger(-hungerLoss);
     changeThirst(-thirstLoss);
     
-    // 天氣影響
     applyWeatherEffects();
     
-    // 如果飢餓或口渴太低，扣血
     if (gameState.hunger < 20) changeHealth(-3 * actualHours);
     if (gameState.thirst < 20) changeHealth(-5 * actualHours);
     
     updateUI();
 }
+
 // 遊戲節點
 const gameNodes = {
     start: {
@@ -323,12 +1522,17 @@ const gameNodes = {
         ]
     },
     
-    gather: {
+   gather: {
     location: '🌲 森林中央',
     text: () => {
         const gatheringBonus = getSkillBonus('gathering');
         const weather = weatherTypes[gameState.weather];
-        const totalBonus = gatheringBonus * (weather.gatherBonus || 1.0);
+        
+        // 應用採集者身分的採集加成
+        const characterGatherBonus = hasCharacterBonus('gatheringBonus') ? 
+            (1 + getCharacterBonus('gatheringBonus')) : 1.0;
+        
+        const totalBonus = gatheringBonus * (weather.gatherBonus || 1.0) * characterGatherBonus;
         
         const woodAmount = Math.floor((Math.random() * 3 + 2) * totalBonus);
         const stoneAmount = Math.floor((Math.random() * 2 + 1) * totalBonus);
@@ -364,19 +1568,63 @@ const gameNodes = {
         ]
     },
     
-    rest: {
-        location: '🏕️ 你的營地',
-        text: () => {
-            const healAmount = 30;
-            changeHealth(healAmount);
-            changeHunger(-15);
-            changeThirst(-15);
-            return `你休息了一會兒，恢復了 ${healAmount} 點健康值。但你感到更餓更渴了。`;
-        },
-        choices: [
-            { text: '🔙 返回營地', nextNode: 'buildShelter' }
-        ]
+   rest: {
+    location: '🏕️ 你的营地',
+    text: () => {
+        let healAmount = 30;
+        
+        // 應用醫者身分的治療加成
+        if (hasCharacterBonus('healingBonus')) {
+            healAmount = Math.floor(healAmount * (1 + getCharacterBonus('healingBonus')));
+        }
+        
+        changeHealth(healAmount);
+        changeHunger(-15);
+        changeThirst(-15);
+        
+        // 休息可以缓解某些状态
+        if (activeEffects.exhausted) {
+            removeStatusEffect('exhausted');
+        }
+        if (activeEffects.broken) {
+            activeEffects.broken.duration -= 12;
+            if (activeEffects.broken.duration <= 0) {
+                removeStatusEffect('broken');
+            }
+        }
+        
+        return `你休息了一会儿，恢复了 ${healAmount} 点健康值。但你感到更饿更渴了。`;
     },
+    choices: [
+        { text: '💊 使用药草治疗', nextNode: 'healWithHerb', condition: () => hasItem('herb') },
+        { text: '🔙 返回营地', nextNode: 'buildShelter' }
+    ]
+},
+
+healWithHerb: {
+    location: '🏕️ 你的营地',
+    text: () => {
+        let healed = [];
+        
+        // 尝试治疗所有可治疗的疾病
+        if (activeEffects.cold && hasItem('herb', 2)) {
+            tryHealDisease('cold');
+            healed.push('感冒');
+        } else if (activeEffects.poisoned && hasItem('herb', 1)) {
+            tryHealDisease('poisoned');
+            healed.push('中毒');
+        }
+        
+        if (healed.length > 0) {
+            return `你使用药草治疗了：${healed.join('、')}。感觉好多了！`;
+        } else {
+            return '你当前的状态无法用药草治疗，或者药草不足。';
+        }
+    },
+    choices: [
+        { text: '🔙 返回', nextNode: 'rest' }
+    ]
+},
     
     makeFire: {
         location: '🏕️ 你的營地',
@@ -428,7 +1676,11 @@ const gameNodes = {
         choices: [
             { text: '🪓 製作斧頭（需要：3木材 + 2石頭）', nextNode: 'craftAxe', requires: { wood: 3, stone: 2 } },
             { text: '🗡️ 製作長矛（需要：2木材 + 1石頭）', nextNode: 'craftSpear', requires: { wood: 2, stone: 1 } },
-            { text: '🔙 返回營地', nextNode: 'buildShelter' }
+            { text: '🦌 製作獸皮衣（5獸皮 + 2繩索）', nextNode: 'craftLeatherArmor', requires: { pelt: 5, rope: 2 } },
+            { text: '💧 制作（4兽皮 + 2绳索）', nextNode: 'craftWaterBottle', requires: { pelt: 4, rope: 2 } },
+            { text: '🎒 制作小背包（3兽皮 + 2绳索）', nextNode: 'craftSmallBag', requires: { pelt: 3, rope: 2 } },
+            { text: '🔙 返回營地', nextNode: 'buildShelter' },
+    
         ]
     },
     
@@ -443,6 +1695,54 @@ const gameNodes = {
             return '你製作了一把斧頭！現在你可以更快地收集木材了。（製作經驗 +25）';
         },
         choices: [
+            { text: '🔙 返回', nextNode: 'craft' }
+        ]
+    },
+    craftLeatherArmor: {
+    location: '🏕️ 你的营地',
+    text: () => {
+        removeItem('pelt', 5);
+        removeItem('rope', 2);
+        addItem('leatherArmor', 1);
+        passTime(3);
+        gainExp('crafting', 30);
+        checkAchievement('craftAll');
+        return '你制作了兽皮衣！这将为你提供防护和保暖。（制作经验 +30）';
+    },
+    choices: [
+        { text: '⚔️ 装备兽皮衣', nextNode: 'craft', action: () => equipItem('leatherArmor') },
+        { text: '🔙 返回', nextNode: 'craft' }
+    ]
+},
+
+    craftWaterBottle: {
+        location: '🏕️ 你的营地',
+        text: () => {
+            removeItem('pelt', 4);
+            removeItem('rope', 2);
+            addItem('waterBottle', 1);
+            passTime(2);
+            gainExp('crafting', 25);
+            return '你制作了水袋！现在可以携带更多水，口渴速度也会降低。（制作经验 +25）';
+        },
+        choices: [
+            { text: '💧 装备水袋', nextNode: 'craft', action: () => equipItem('waterBottle') },
+            { text: '🔙 返回', nextNode: 'craft' }
+        ]
+    },
+
+    craftSmallBag: {
+        location: '🏕️ 你的营地',
+        text: () => {
+            removeItem('pelt', 3);
+            removeItem('rope', 2);
+            addItem('smallBag', 1);
+            passTime(2);
+            gainExp('crafting', 20);
+            return '你制作了小背包！背包容量增加了。（制作经验 +20）';
+        },
+        choices: [
+            { text: '🎒 装备背包', nextNode: 'craft', action: () => equipItem('smallBag') },
             { text: '🔙 返回', nextNode: 'craft' }
         ]
     },
@@ -553,15 +1853,26 @@ craftTrapItem: {
         if (hasWeapon) {
             const huntingBonus = getSkillBonus('hunting');
             const baseChance = hasItem('bow') ? 0.7 : 0.5;
-            const finalChance = Math.min(0.95, baseChance * huntingBonus);
+            
+            // 應用獵人身分的狩獵成功率加成
+            const characterBonus = getCharacterBonus('huntingSuccessRate');
+            const finalChance = Math.min(0.95, (baseChance + characterBonus) * huntingBonus);
+            
             const success = Math.random() < finalChance;
             
             if (success) {
-                const meatAmount = Math.floor(4 * huntingBonus);
-                const peltAmount = Math.floor(2 * huntingBonus);
+                let meatAmount = Math.floor(4 * huntingBonus);
+                let peltAmount = Math.floor(2 * huntingBonus);
+                
+                // 應用獵人身分的肉類加成
+                if (hasCharacterBonus('meatBonus')) {
+                    meatAmount = Math.floor(meatAmount * (1 + getCharacterBonus('meatBonus')));
+                }
+                
                 addItem('meat', meatAmount);
                 addItem('pelt', peltAmount);
                 gainExp('hunting', 20);
+                checkAchievement('hunter10', 1);
                 return `你成功獵殺了一頭鹿！獲得了 ${meatAmount} 個肉和 ${peltAmount} 個獸皮。（狩獵經驗 +20）`;
             } else {
                 gainExp('hunting', 5);
@@ -1012,9 +2323,7 @@ function updateInventory() {
 
 // 遊戲循環
 function startGameLoop() {
-    setInterval(() => {
-        passTime(0.5);
-    }, 10000); // 每10秒推進0.5小時
+
 }
 
 // 遊戲結束
@@ -1036,14 +2345,318 @@ function gameOver() {
     
     document.getElementById('choicesContainer').innerHTML = '';
 }
+// ==================== 面板折疊功能 ====================
+const panelStates = {
+    skills: true,
+    inventory: true
+};
+
+function togglePanel(panelId) {
+    const content = document.getElementById(`${panelId}Content`);
+    const toggle = document.getElementById(`${panelId}Toggle`);
+    
+    panelStates[panelId] = !panelStates[panelId];
+    
+    if (panelStates[panelId]) {
+        content.classList.remove('collapsed');
+        toggle.classList.remove('collapsed');
+    } else {
+        content.classList.add('collapsed');
+        toggle.classList.add('collapsed');
+    }
+    
+    // 保存狀態
+    localStorage.setItem('panelStates', JSON.stringify(panelStates));
+}
+
+// 初始化面板狀態
+function initPanelStates() {
+    const saved = localStorage.getItem('panelStates');
+    if (saved) {
+        Object.assign(panelStates, JSON.parse(saved));
+    }
+    
+    // 應用保存的狀態
+    for (let panelId in panelStates) {
+        if (!panelStates[panelId]) {
+            const content = document.getElementById(`${panelId}Content`);
+            const toggle = document.getElementById(`${panelId}Toggle`);
+            if (content) content.classList.add('collapsed');
+            if (toggle) toggle.classList.add('collapsed');
+        }
+    }
+}
+
+// ==================== 裝備選單功能 ====================
+let currentEquipmentSlot = null;
+
+function showEquipmentMenu(slotType) {
+    currentEquipmentSlot = slotType;
+    const modal = document.getElementById('equipmentSelectModal');
+    const list = document.getElementById('equipmentSelectList');
+    
+    // 設置標題
+    const slotNames = {
+        weapon: '武器',
+        armor: '護甲',
+        bag: '背包',
+        accessory: '飾品'
+    };
+    document.getElementById('equipmentModalTitle').textContent = `選擇${slotNames[slotType]}`;
+    
+    // 清空列表
+    list.innerHTML = '';
+    
+    // 當前裝備的物品
+    const currentEquipped = currentEquipment[slotType];
+    
+    // 顯示當前裝備（如果有）
+    if (currentEquipped) {
+        const equipData = equipmentTypes[currentEquipped.id];
+        const div = createEquipmentOption(equipData, currentEquipped, true);
+        list.appendChild(div);
+    }
+    
+    // 顯示背包中可裝備的物品
+    let hasAvailableItems = false;
+    for (let itemId in gameState.inventory) {
+        const equipData = equipmentTypes[itemId];
+        if (equipData && equipData.type === slotType) {
+            hasAvailableItems = true;
+            const div = createEquipmentOption(equipData, null, false);
+            list.appendChild(div);
+        }
+    }
+    
+    // 如果沒有可用物品
+    if (!currentEquipped && !hasAvailableItems) {
+        list.innerHTML = '<div style="text-align: center; color: #7f8c8d; padding: 30px;">沒有可裝備的物品</div>';
+    }
+    
+    modal.classList.add('show');
+}
+
+function createEquipmentOption(equipData, currentData, isEquipped) {
+    const div = document.createElement('div');
+    div.className = `equipment-option ${isEquipped ? 'equipped-item' : ''}`;
+    
+    // 構建屬性顯示
+    let statsHTML = '';
+    for (let stat in equipData.stats) {
+        const value = equipData.stats[stat];
+        const statNames = {
+            attack: '攻擊',
+            defense: '防禦',
+            huntingBonus: '狩獵加成',
+            gatheringBonus: '採集加成',
+            capacity: '容量',
+            coldResist: '抗寒',
+            heatResist: '抗熱',
+            waterCapacity: '水容量',
+            thirstReduction: '口渴減緩',
+            travelSpeed: '移動速度',
+            range: '遠程'
+        };
+        
+        const statName = statNames[stat] || stat;
+        const statValue = typeof value === 'boolean' ? '✓' : 
+                         (value > 0 && value < 1 ? `+${Math.round(value * 100)}%` : `+${value}`);
+        statsHTML += `<span class="equipment-option-stat stat-positive">${statName}: ${statValue}</span>`;
+    }
+    
+    // 耐久度顯示
+    let durabilityHTML = '';
+    if (currentData) {
+        const durabilityPercent = (currentData.durability / equipData.maxDurability) * 100;
+        durabilityHTML = `<span class="equipment-option-durability">耐久: ${Math.floor(currentData.durability)}/${equipData.maxDurability}</span>`;
+    } else if (isEquipped) {
+        durabilityHTML = `<span class="equipment-option-durability">耐久: ${equipData.durability}/${equipData.maxDurability}</span>`;
+    }
+    
+    div.innerHTML = `
+        <div class="equipment-option-header">
+            <div class="equipment-option-name">${equipData.icon} ${equipData.name}</div>
+            ${durabilityHTML}
+        </div>
+        <div class="equipment-option-stats">${statsHTML}</div>
+        <div style="font-size: 0.8em; color: #95a5a6; margin-top: 5px;">${equipData.description}</div>
+    `;
+    
+    if (isEquipped) {
+        div.onclick = () => {
+            if (unequipItem(currentEquipmentSlot)) {
+                closeEquipmentMenu();
+            }
+        };
+    } else {
+        div.onclick = () => {
+            if (equipItem(equipData.id)) {
+                closeEquipmentMenu();
+            }
+        };
+    }
+    
+    return div;
+}
+
+function closeEquipmentMenu() {
+    document.getElementById('equipmentSelectModal').classList.remove('show');
+    currentEquipmentSlot = null;
+}
+
+// ==================== 更新裝備UI（緊湊版）====================
+function updateEquipmentUI() {
+    const slots = ['weapon', 'armor', 'bag', 'accessory'];
+    
+    slots.forEach(slotType => {
+        const slotElement = document.getElementById(`${slotType}SlotCompact`);
+        const equipped = currentEquipment[slotType];
+        const slotDiv = document.querySelector(`[data-slot="${slotType}"]`);
+        
+        if (equipped) {
+            const equipData = equipmentTypes[equipped.id];
+            slotElement.textContent = equipData.name;
+            slotDiv.classList.add('equipped');
+            
+            // 顯示耐久度
+            let durabilityHTML = slotDiv.querySelector('.durability-bar-compact');
+            if (!durabilityHTML) {
+                durabilityHTML = document.createElement('div');
+                durabilityHTML.className = 'durability-bar-compact';
+                durabilityHTML.innerHTML = '<div class="durability-fill-compact"></div>';
+                slotDiv.appendChild(durabilityHTML);
+            }
+            
+            const durabilityPercent = (equipped.durability / equipData.maxDurability) * 100;
+            const durabilityBar = durabilityHTML.querySelector('.durability-fill-compact');
+            durabilityBar.style.width = durabilityPercent + '%';
+            
+            if (durabilityPercent < 30) {
+                durabilityBar.classList.add('low');
+                durabilityBar.classList.remove('medium');
+            } else if (durabilityPercent < 60) {
+                durabilityBar.classList.add('medium');
+                durabilityBar.classList.remove('low');
+            } else {
+                durabilityBar.classList.remove('low', 'medium');
+            }
+        } else {
+            slotElement.textContent = '空';
+            slotDiv.classList.remove('equipped');
+            const durabilityHTML = slotDiv.querySelector('.durability-bar-compact');
+            if (durabilityHTML) durabilityHTML.remove();
+        }
+    });
+}
+// ==================== 漢堡選單功能 ====================
+
+// 切換選單顯示/隱藏
+function toggleMobileMenu() {
+    const panelTabs = document.getElementById('panelTabs');
+    const hamburgerBtn = document.getElementById('hamburgerBtn');
+    
+    panelTabs.classList.toggle('show');
+    hamburgerBtn.classList.toggle('active');
+}
+
+// 切換面板（修改版）
+function switchPanel(panelName) {
+    // 隱藏所有面板
+    document.querySelectorAll('.panel-content').forEach(panel => {
+        panel.classList.remove('active');
+    });
+    
+    // 移除所有標籤的激活狀態
+    document.querySelectorAll('.panel-tab').forEach(tab => {
+        tab.classList.remove('active');
+    });
+    
+    // 顯示選中的面板
+    const selectedPanel = document.getElementById(`${panelName}Panel`);
+    if (selectedPanel) {
+        selectedPanel.classList.add('active');
+    }
+    
+    // 激活選中的標籤
+    event.target.closest('.panel-tab').classList.add('active');
+    
+    // 自動關閉選單
+    const panelTabs = document.getElementById('panelTabs');
+    const hamburgerBtn = document.getElementById('hamburgerBtn');
+    
+    setTimeout(() => {
+        panelTabs.classList.remove('show');
+        hamburgerBtn.classList.remove('active');
+    }, 300); // 延遲關閉，讓用戶看到選中效果
+    
+    // 保存當前面板到本地存儲
+    localStorage.setItem('currentPanel', panelName);
+}
+
+// 初始化面板狀態（在 init() 函數中調用）
+function initPanelStates() {
+    // 從本地存儲恢復上次打開的面板
+    const savedPanel = localStorage.getItem('currentPanel') || 'status';
+    
+    // 隱藏所有面板
+    document.querySelectorAll('.panel-content').forEach(panel => {
+        panel.classList.remove('active');
+    });
+    
+    // 顯示保存的面板
+    const panel = document.getElementById(`${savedPanel}Panel`);
+    if (panel) {
+        panel.classList.add('active');
+    }
+    
+    // 更新標籤狀態
+    document.querySelectorAll('.panel-tab').forEach(tab => {
+        tab.classList.remove('active');
+    });
+    
+    const activeTab = document.querySelector(`[onclick*="${savedPanel}"]`);
+    if (activeTab) {
+        activeTab.classList.add('active');
+    }
+}
+
+// 點擊外部關閉選單（可選功能）
+document.addEventListener('click', function(event) {
+    const panelTabs = document.getElementById('panelTabs');
+    const hamburgerBtn = document.getElementById('hamburgerBtn');
+    
+    // 如果點擊的不是選單或按鈕，則關閉選單
+    if (panelTabs && panelTabs.classList.contains('show')) {
+        if (!event.target.closest('.panel-tabs-container') && 
+            !event.target.closest('.hamburger-menu')) {
+            panelTabs.classList.remove('show');
+            hamburgerBtn.classList.remove('active');
+        }
+    }
+});
+// 如果你想添加音效
+function toggleMobileMenu() {
+    const panelTabs = document.getElementById('panelTabs');
+    const hamburgerBtn = document.getElementById('hamburgerBtn');
+    
+    const isOpening = !panelTabs.classList.contains('show');
+    
+    panelTabs.classList.toggle('show');
+    hamburgerBtn.classList.toggle('active');
+    
+    // 可選：添加觸覺反饋（支援的設備）
+    if (navigator.vibrate && isOpening) {
+        navigator.vibrate(10); // 震動10毫秒
+    }
+}
 
 // 初始化遊戲
 function init() {
-    changeWeather();
-    updateSkillUI(); 
-    updateUI();
-    showNode(gameState.currentNode);
-    startGameLoop();
+    // 初始化面板狀態
+    initPanelStates();
+    
+    // 其他初始化
+    updateAchievementUI();
 }
 // 啟動遊戲
 init();

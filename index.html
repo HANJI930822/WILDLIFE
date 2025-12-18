@@ -7,102 +7,553 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+    <div id="tutorialScreen" class="tutorial-screen">
+        <div class="tutorial-content">
+            <div class="tutorial-header">
+                <h1>🏕️ 荒野生存</h1>
+                <p class="tutorial-subtitle">歡迎來到荒野求生的世界</p>
+            </div>
+            
+            <div class="tutorial-body">
+                <div class="tutorial-section">
+                    <h2>🎯 遊戲目標</h2>
+                    <p>在荒野中生存下去，維持你的飢餓、口渴和健康值。探索不同地點，收集資源，製作工具，提升技能，解鎖成就！</p>
+                </div>
+
+                <div class="tutorial-section">
+                    <h2>🎮 如何遊玩</h2>
+                    <div class="tutorial-grid">
+                        <div class="tutorial-item">
+                            <div class="tutorial-icon">📖</div>
+                            <h3>閱讀故事</h3>
+                            <p>仔細閱讀每個場景的描述，了解當前情況</p>
+                        </div>
+                        <div class="tutorial-item">
+                            <div class="tutorial-icon">🖱️</div>
+                            <h3>做出選擇</h3>
+                            <p>點擊按鈕做出決定，不同選擇會導致不同結果</p>
+                        </div>
+                        <div class="tutorial-item">
+                            <div class="tutorial-icon">📊</div>
+                            <h3>管理資源</h3>
+                            <p>注意左側面板的狀態值，及時補充食物和水</p>
+                        </div>
+                        <div class="tutorial-item">
+                            <div class="tutorial-icon">🔨</div>
+                            <h3>製作物品</h3>
+                            <p>收集材料製作工具和裝備，提高生存能力</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tutorial-section">
+                    <h2>💡 重要系統</h2>
+                    <div class="tutorial-stats">
+                        <div class="tutorial-stat-item">
+                            <span class="stat-icon">🍖</span>
+                            <div>
+                                <strong>飢餓值</strong>
+                                <p>會隨時間降低，吃食物可以恢復</p>
+                            </div>
+                        </div>
+                        <div class="tutorial-stat-item">
+                            <span class="stat-icon">💧</span>
+                            <div>
+                                <strong>口渴值</strong>
+                                <p>下降速度較快，喝水是生存的關鍵</p>
+                            </div>
+                        </div>
+                        <div class="tutorial-stat-item">
+                            <span class="stat-icon">❤️</span>
+                            <div>
+                                <strong>健康值</strong>
+                                <p>受傷或飢渴會降低，需要休息和治療</p>
+                            </div>
+                        </div>
+                        <div class="tutorial-stat-item">
+                            <span class="stat-icon">🎯</span>
+                            <div>
+                                <strong>技能系統</strong>
+                                <p>執行相關行動可提升技能等級</p>
+                            </div>
+                        </div>
+                        <div class="tutorial-stat-item">
+                            <span class="stat-icon">⚔️</span>
+                            <div>
+                                <strong>裝備系統</strong>
+                                <p>裝備武器、護甲等可提供額外加成</p>
+                            </div>
+                        </div>
+                        <div class="tutorial-stat-item">
+                            <span class="stat-icon">☀️</span>
+                            <div>
+                                <strong>天氣系統</strong>
+                                <p>不同天氣會影響遊戲難度和選項</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tutorial-section">
+                    <h2>⚠️ 生存提示</h2>
+                    <div class="tutorial-tips">
+                        <div class="tip-item">💾 記得定期存檔，避免意外失去進度</div>
+                        <div class="tip-item">🎒 背包容量有限，優先保留重要物品</div>
+                        <div class="tip-item">🌙 夜晚行動風險較高，建議找地方休息</div>
+                        <div class="tip-item">🔥 火堆可以保暖、烹飪和驅趕野獸</div>
+                        <div class="tip-item">🏆 完成特定條件可解鎖成就獲得獎勵</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tutorial-footer">
+                <button class="tutorial-start-btn" onclick="startGame()">
+                    🎮 開始遊戲
+                </button>
+                <p class="tutorial-note">點擊上方按鈕即表示你已準備好面對荒野的挑戰！</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 身分選擇畫面 -->
+    <div id="characterScreen" class="character-screen hidden">
+        <div class="character-content">
+            <div class="character-header">
+                <h1>🎭 選擇你的身分</h1>
+                <p class="character-subtitle">不同身分擁有獨特的能力和起始裝備</p>
+            </div>
+            
+            <div class="character-body">
+                <div class="character-grid">
+                    <!-- 獵人 -->
+                    <div class="character-card" data-character="hunter" onclick="selectCharacter('hunter')">
+                        <div class="character-icon">🏹</div>
+                        <h3 class="character-name">獵人</h3>
+                        <p class="character-desc">精通狩獵技巧的野外生存專家</p>
+                        <div class="character-stats">
+                            <div class="character-stat-item">
+                                <span class="stat-label">狩獵</span>
+                                <span class="stat-bonus">+2</span>
+                            </div>
+                            <div class="character-stat-item">
+                                <span class="stat-label">生存</span>
+                                <span class="stat-bonus">+1</span>
+                            </div>
+                        </div>
+                        <div class="character-traits">
+                            <div class="trait-item">✨ 狩獵成功率 +30%</div>
+                            <div class="trait-item">✨ 獲得肉類 +50%</div>
+                        </div>
+                        <div class="character-starting">
+                            <strong>起始裝備：</strong>
+                            <p>弓箭、繩索 x2、肉乾 x2</p>
+                        </div>
+                    </div>
+
+                    <!-- 採集者 -->
+                    <div class="character-card" data-character="gatherer" onclick="selectCharacter('gatherer')">
+                        <div class="character-icon">🌿</div>
+                        <h3 class="character-name">採集者</h3>
+                        <p class="character-desc">熟知各種植物和草藥的自然行家</p>
+                        <div class="character-stats">
+                            <div class="character-stat-item">
+                                <span class="stat-label">採集</span>
+                                <span class="stat-bonus">+2</span>
+                            </div>
+                            <div class="character-stat-item">
+                                <span class="stat-label">生存</span>
+                                <span class="stat-bonus">+1</span>
+                            </div>
+                        </div>
+                        <div class="character-traits">
+                            <div class="trait-item">✨ 採集數量 +50%</div>
+                            <div class="trait-item">✨ 草藥效果 +30%</div>
+                        </div>
+                        <div class="character-starting">
+                            <strong>起始裝備：</strong>
+                            <p>草藥 x3、漿果 x3、繩索 x2</p>
+                        </div>
+                    </div>
+
+                    <!-- 工匠 -->
+                    <div class="character-card" data-character="craftsman" onclick="selectCharacter('craftsman')">
+                        <div class="character-icon">🔨</div>
+                        <h3 class="character-name">工匠</h3>
+                        <p class="character-desc">擅長製作各種工具和裝備的巧手匠人</p>
+                        <div class="character-stats">
+                            <div class="character-stat-item">
+                                <span class="stat-label">製作</span>
+                                <span class="stat-bonus">+2</span>
+                            </div>
+                            <div class="character-stat-item">
+                                <span class="stat-label">採集</span>
+                                <span class="stat-bonus">+1</span>
+                            </div>
+                        </div>
+                        <div class="character-traits">
+                            <div class="trait-item">✨ 製作消耗 -30%</div>
+                            <div class="trait-item">✨ 裝備耐久 +50%</div>
+                        </div>
+                        <div class="character-starting">
+                            <strong>起始裝備：</strong>
+                            <p>斧頭、木材 x3、石頭 x3</p>
+                        </div>
+                    </div>
+
+                    <!-- 探險家 -->
+                    <div class="character-card" data-character="explorer" onclick="selectCharacter('explorer')">
+                        <div class="character-icon">🗺️</div>
+                        <h3 class="character-name">探險家</h3>
+                        <p class="character-desc">經驗豐富的旅行者，適應力極強</p>
+                        <div class="character-stats">
+                            <div class="character-stat-item">
+                                <span class="stat-label">生存</span>
+                                <span class="stat-bonus">+2</span>
+                            </div>
+                            <div class="character-stat-item">
+                                <span class="stat-label">全能力</span>
+                                <span class="stat-bonus">+1</span>
+                            </div>
+                        </div>
+                        <div class="character-traits">
+                            <div class="trait-item">✨ 背包容量 +5</div>
+                            <div class="trait-item">✨ 移動消耗 -20%</div>
+                        </div>
+                        <div class="character-starting">
+                            <strong>起始裝備：</strong>
+                            <p>水壺、麵包 x2、地圖、繩索</p>
+                        </div>
+                    </div>
+
+                    <!-- 戰士 -->
+                    <div class="character-card" data-character="warrior" onclick="selectCharacter('warrior')">
+                        <div class="character-icon">⚔️</div>
+                        <h3 class="character-name">戰士</h3>
+                        <p class="character-desc">強壯勇敢的戰鬥專家，生命力頑強</p>
+                        <div class="character-stats">
+                            <div class="character-stat-item">
+                                <span class="stat-label">狩獵</span>
+                                <span class="stat-bonus">+1</span>
+                            </div>
+                            <div class="character-stat-item">
+                                <span class="stat-label">生存</span>
+                                <span class="stat-bonus">+1</span>
+                            </div>
+                        </div>
+                        <div class="character-traits">
+                            <div class="trait-item">✨ 最大生命 +20</div>
+                            <div class="trait-item">✨ 戰鬥傷害 +25%</div>
+                        </div>
+                        <div class="character-starting">
+                            <strong>起始裝備：</strong>
+                            <p>長矛、獸皮衣、肉乾 x2</p>
+                        </div>
+                    </div>
+
+                    <!-- 醫者 -->
+                    <div class="character-card" data-character="healer" onclick="selectCharacter('healer')">
+                        <div class="character-icon">💊</div>
+                        <h3 class="character-name">醫者</h3>
+                        <p class="character-desc">精通醫術的治療師，善於照顧傷患</p>
+                        <div class="character-stats">
+                            <div class="character-stat-item">
+                                <span class="stat-label">採集</span>
+                                <span class="stat-bonus">+1</span>
+                            </div>
+                            <div class="character-stat-item">
+                                <span class="stat-label">製作</span>
+                                <span class="stat-bonus">+1</span>
+                            </div>
+                        </div>
+                        <div class="character-traits">
+                            <div class="trait-item">✨ 治療效果 +50%</div>
+                            <div class="trait-item">✨ 免疫疾病機率 +30%</div>
+                        </div>
+                        <div class="character-starting">
+                            <strong>起始裝備：</strong>
+                            <p>草藥 x5、繃帶 x2、水 x2</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="character-footer">
+                <button class="character-confirm-btn" id="confirmCharacterBtn" onclick="confirmCharacter()" disabled>
+                    🎮 確認選擇
+                </button>
+                <p class="character-note">選擇一個身分後點擊「確認選擇」開始遊戲</p>
+            </div>
+        </div>
+    </div>
+
     <div class="game-container">
         <h1>🏕️ 荒野生存</h1>
         
-        <div class="status-panel">
-            <div class="stat">
-                <span class="stat-label">🍖 飢餓：</span>
-                <div class="stat-bar">
-                    <div class="stat-fill hunger-fill" id="hungerBar"></div>
-                </div>
-                <span id="hungerValue">100</span>
+       <!-- 左側面板 -->
+<div class="left-panel">
+    <!-- 狀態面板（保持原樣）-->
+    <div class="status-panel">
+        <h3>⚡ 生存狀態</h3>
+        <div class="stat">
+            <div class="stat-header">
+                <span class="stat-label">🍖 飢餓</span>
+                <span class="stat-value" id="hungerValue">100</span>
             </div>
-            <div class="stat">
-                <span class="stat-label">💧 口渴：</span>
-                <div class="stat-bar">
-                    <div class="stat-fill thirst-fill" id="thirstBar"></div>
-                </div>
-                <span id="thirstValue">100</span>
-            </div>
-            <div class="stat">
-                <span class="stat-label">❤️ 健康：</span>
-                <div class="stat-bar">
-                    <div class="stat-fill health-fill" id="healthBar"></div>
-                </div>
-                <span id="healthValue">100</span>
+            <div class="stat-bar">
+                <div class="stat-fill hunger-fill" id="hungerBar"></div>
             </div>
         </div>
+        <div class="stat">
+            <div class="stat-header">
+                <span class="stat-label">💧 口渴</span>
+                <span class="stat-value" id="thirstValue">100</span>
+            </div>
+            <div class="stat-bar">
+                <div class="stat-fill thirst-fill" id="thirstBar"></div>
+            </div>
+        </div>
+        <div class="stat">
+            <div class="stat-header">
+                <span class="stat-label">❤️ 健康</span>
+                <span class="stat-value" id="healthValue">100</span>
+            </div>
+            <div class="stat-bar">
+                <div class="stat-fill health-fill" id="healthBar"></div>
+            </div>
+        </div>
+    </div>
 
-        <div class="inventory">
-            <h3>🎒 背包</h3>
-            <div id="inventoryList"></div>
+    <!-- 狀態效果面板（保持原樣）-->
+    <div class="status-effects-panel">
+        <h3>🩺 狀態效果</h3>
+        <div id="statusEffectsList">
+            <div class="no-effects">無異常狀態</div>
         </div>
+    </div>
 
-        <div class="location">
-            <h3 id="locationName">🌲 森林中央</h3>
-        </div>
+    <!-- 天氣面板（保持原樣）-->
+    <div class="weather-panel">
+        <h3 id="weatherStatus">☀️ 晴朗</h3>
+        <p id="weatherEffect"></p>
+    </div>
 
-        <div id="storyText" class="story-text">
-            你在荒野中醒來，周圍是茂密的森林。你需要生存下去...
-        </div>
+    <!-- 時間信息（保持原樣）-->
+    <div class="time-info">
+        <span id="dayCounter">第 1 天</span>
+        <span id="timeOfDay">☀️ 白天</span>
+    </div>
 
-        <div id="choicesContainer" class="choices-container"></div>
-        <div class="weather-panel">
-    <h3 id="weatherStatus">☀️ 晴朗</h3>
-    <p id="weatherEffect"></p>
-</div>
-
-<div class="skills-panel">
-    <h3>🎯 技能等級</h3>
-    <div class="skill-grid">
-        <div class="skill-item">
-            <span class="skill-icon">🏹</span>
-            <div class="skill-info">
-                <span class="skill-name">狩獵</span>
-                <div class="skill-bar">
-                    <div class="skill-progress" id="huntingProgress"></div>
-                </div>
-                <span class="skill-level">Lv.<span id="huntingLevel">1</span></span>
+    <!-- ========== 漢堡選單（包含技能、背包、裝備、成就、存檔）========== -->
+    <div class="hamburger-section">
+        <!-- 漢堡選單按鈕 -->
+        <button class="hamburger-menu" onclick="toggleMobileMenu()" id="hamburgerBtn">
+            <span class="hamburger-icon">☰</span>
+            <span class="menu-text">選單</span>
+        </button>
+        
+        <!-- 選單內容 -->
+        <div class="panel-tabs-container" id="panelTabs">
+            <div class="panel-tabs">
+                <button class="panel-tab active" onclick="switchPanel('skills')">
+                    <span class="tab-icon">🎯</span>
+                    <span class="tab-text">技能</span>
+                </button>
+                <button class="panel-tab" onclick="switchPanel('inventory')">
+                    <span class="tab-icon">🎒</span>
+                    <span class="tab-text">背包與裝備</span>
+                </button>
+                <button class="panel-tab" onclick="switchPanel('achievements')">
+                    <span class="tab-icon">🏆</span>
+                    <span class="tab-text">成就</span>
+                </button>
+                <button class="panel-tab" onclick="switchPanel('save')">
+                    <span class="tab-icon">💾</span>
+                    <span class="tab-text">存檔</span>
+                </button>
             </div>
         </div>
-        <div class="skill-item">
-            <span class="skill-icon">🔨</span>
-            <div class="skill-info">
-                <span class="skill-name">製作</span>
-                <div class="skill-bar">
-                    <div class="skill-progress" id="craftingProgress"></div>
+        
+        <!-- 面板內容區域 -->
+        <div class="panels-wrapper">
+            <!-- 技能面板 -->
+            <div class="panel-content active" id="skillsPanel">
+                <div class="skill-grid">
+                    <div class="skill-item">
+                        <span class="skill-icon">🏹</span>
+                        <div class="skill-info">
+                            <span class="skill-name">狩獵</span>
+                            <div class="skill-bar">
+                                <div class="skill-progress" id="huntingProgress"></div>
+                            </div>
+                            <span class="skill-level">Lv.<span id="huntingLevel">1</span></span>
+                        </div>
+                    </div>
+                    <div class="skill-item">
+                        <span class="skill-icon">🔨</span>
+                        <div class="skill-info">
+                            <span class="skill-name">製作</span>
+                            <div class="skill-bar">
+                                <div class="skill-progress" id="craftingProgress"></div>
+                            </div>
+                            <span class="skill-level">Lv.<span id="craftingLevel">1</span></span>
+                        </div>
+                    </div>
+                    <div class="skill-item">
+                        <span class="skill-icon">🌿</span>
+                        <div class="skill-info">
+                            <span class="skill-name">採集</span>
+                            <div class="skill-bar">
+                                <div class="skill-progress" id="gatheringProgress"></div>
+                            </div>
+                            <span class="skill-level">Lv.<span id="gatheringLevel">1</span></span>
+                        </div>
+                    </div>
+                    <div class="skill-item">
+                        <span class="skill-icon">💪</span>
+                        <div class="skill-info">
+                            <span class="skill-name">生存</span>
+                            <div class="skill-bar">
+                                <div class="skill-progress" id="survivalProgress"></div>
+                            </div>
+                            <span class="skill-level">Lv.<span id="survivalLevel">1</span></span>
+                        </div>
+                    </div>
                 </div>
-                <span class="skill-level">Lv.<span id="craftingLevel">1</span></span>
             </div>
-        </div>
-        <div class="skill-item">
-            <span class="skill-icon">🌿</span>
-            <div class="skill-info">
-                <span class="skill-name">採集</span>
-                <div class="skill-bar">
-                    <div class="skill-progress" id="gatheringProgress"></div>
+            
+            <!-- 背包與裝備面板 -->
+            <div class="panel-content" id="inventoryPanel">
+                <!-- 裝備欄 -->
+                <div class="equipment-section">
+                    <h4>⚔️ 已裝備</h4>
+                    <div class="equipment-compact-grid">
+                        <div class="equipment-compact-slot" data-slot="weapon" onclick="showEquipmentMenu('weapon')">
+                            <div class="slot-icon-small">🗡️</div>
+                            <div class="slot-info-small">
+                                <div class="slot-label-small">武器</div>
+                                <div class="slot-item-small" id="weaponSlotCompact">空</div>
+                            </div>
+                        </div>
+                        <div class="equipment-compact-slot" data-slot="armor" onclick="showEquipmentMenu('armor')">
+                            <div class="slot-icon-small">🛡️</div>
+                            <div class="slot-info-small">
+                                <div class="slot-label-small">護甲</div>
+                                <div class="slot-item-small" id="armorSlotCompact">空</div>
+                            </div>
+                        </div>
+                        <div class="equipment-compact-slot" data-slot="bag" onclick="showEquipmentMenu('bag')">
+                            <div class="slot-icon-small">🎒</div>
+                            <div class="slot-info-small">
+                                <div class="slot-label-small">背包</div>
+                                <div class="slot-item-small" id="bagSlotCompact">空</div>
+                            </div>
+                        </div>
+                        <div class="equipment-compact-slot" data-slot="accessory" onclick="showEquipmentMenu('accessory')">
+                            <div class="slot-icon-small">💍</div>
+                            <div class="slot-info-small">
+                                <div class="slot-label-small">飾品</div>
+                                <div class="slot-item-small" id="accessorySlotCompact">空</div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <span class="skill-level">Lv.<span id="gatheringLevel">1</span></span>
+                
+                <!-- 分隔線 -->
+                <div class="inventory-divider"></div>
+                
+                <!-- 背包物品 -->
+                <div class="inventory-section">
+                    <h4>📦 物品欄</h4>
+                    <div id="inventoryList"></div>
+                </div>
             </div>
-        </div>
-        <div class="skill-item">
-            <span class="skill-icon">💪</span>
-            <div class="skill-info">
-                <span class="skill-name">生存</span>
-                <div class="skill-bar">
-                    <div class="skill-progress" id="survivalProgress"></div>
+            
+            <!-- 成就面板 -->
+            <div class="panel-content" id="achievementsPanel">
+                <div class="achievements-summary">
+                    <h3>🏆 成就進度</h3>
+                    <p class="achievement-progress">
+                        <span id="achievementCount">0</span>/<span id="totalAchievements">15</span> 已解鎖
+                    </p>
                 </div>
-                <span class="skill-level">Lv.<span id="survivalLevel">1</span></span>
+                <button class="panel-action-btn" onclick="toggleAchievements()">
+                    查看全部成就
+                </button>
+            </div>
+            
+            <!-- 存檔面板 -->
+            <div class="panel-content" id="savePanel">
+                <div class="save-actions">
+                    <button class="save-action-btn" onclick="quickSave()">
+                        ⚡ 快速存檔
+                    </button>
+                    <button class="save-action-btn" onclick="toggleSaveMenu()">
+                        📁 存檔管理
+                    </button>
+                </div>
             </div>
         </div>
     </div>
 </div>
-        <div class="time-info">
-            <span id="dayCounter">第 1 天</span>
-            <span id="timeOfDay">☀️ 白天</span>
+
+
+        <!-- 右側主遊戲區域 -->
+        <div class="right-panel">
+            <!-- 位置 -->
+            <div class="location">
+                <h3 id="locationName">🌲 森林中央</h3>
+            </div>
+
+            <!-- 故事文字 -->
+            <div id="storyText" class="story-text">
+                你在荒野中醒來，周圍是茂密的森林。你需要生存下去...
+            </div>
+
+            <!-- 選擇按鈕 -->
+            <div id="choicesContainer" class="choices-container"></div>
         </div>
     </div>
+
+    <!-- 成就彈出窗口 -->
+    <div id="achievementModal" class="modal">
+        <div class="modal-content achievement-modal-content">
+            <div class="modal-header">
+                <h2>🏆 成就系統</h2>
+                <span class="close-btn" onclick="toggleAchievements()">&times;</span>
+            </div>
+            <div class="modal-body" id="achievementList"></div>
+        </div>
+    </div>
+
+    <!-- 存檔管理彈出窗口 -->
+    <div id="saveModal" class="modal">
+        <div class="modal-content save-modal-content">
+            <div class="modal-header">
+                <h2>💾 存檔管理</h2>
+                <span class="close-btn" onclick="toggleSaveMenu()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="save-slots" id="saveSlots"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 裝備選擇彈窗 -->
+    <div id="equipmentSelectModal" class="equipment-select-modal">
+        <div class="equipment-select-content">
+            <div class="equipment-select-header">
+                <h3 id="equipmentModalTitle">選擇裝備</h3>
+                <span class="close-btn" onclick="closeEquipmentMenu()">&times;</span>
+            </div>
+            <div class="equipment-select-list" id="equipmentSelectList"></div>
+            <div class="equipment-actions">
+                <button class="equipment-action-btn cancel" onclick="closeEquipmentMenu()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 成就解鎖通知 -->
+    <div id="achievementNotification" class="achievement-notification"></div>
 
     <script src="game.js"></script>
 </body>
