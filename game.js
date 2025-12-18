@@ -4,7 +4,7 @@ let gameState = {
     thirst: 100,
     health: 100,
     day: 1,
-    timeOfDay: 'morning', // morning, afternoon, evening, night
+    timeOfDay: 'morning',
     location: 'forest',
     inventory: {},
     currentNode: 'start',
@@ -15,9 +15,19 @@ let gameState = {
     hasVisitedRuins: false,
     trapSet: false,
     poisoned: false,
+    // 天氣系統
+    weather: 'sunny',
+    weatherDuration: 3,
+    // 技能系統
+    skills: {
+        hunting: { level: 1, exp: 0, maxExp: 100 },
+        crafting: { level: 1, exp: 0, maxExp: 100 },
+        gathering: { level: 1, exp: 0, maxExp: 100 },
+        survival: { level: 1, exp: 0, maxExp: 100 }
+    }
 };
 
-// 物品定義
+// ==================== 物品定義 ====================
 const items = {
     wood: { name: '木材', icon: '🪵' },
     stone: { name: '石頭', icon: '🪨' },
@@ -33,18 +43,214 @@ const items = {
     bow: { name: '弓箭', icon: '🏹' },
     trap: { name: '陷阱', icon: '🪤' },
     artifact: { name: '古代遺物', icon: '🗿' },
-    mushroom: { name: '蘑菇', icon: '🍄' },
+    mushroom: { name: '蘑菇', icon: '🍄' }
 };
 
-// 時間系統
+// ==================== 天氣系統 ====================
+const weatherTypes = {
+    sunny: {
+        name: '☀️ 晴朗',
+        effect: '陽光明媚，適合探索和狩獵。',
+        hungerRate: 1.0,
+        thirstRate: 1.2,
+        gatherBonus: 1.1,
+        moveSpeed: 1.0
+    },
+    cloudy: {
+        name: '☁️ 多雲',
+        effect: '雲層密布，氣溫舒適。',
+        hungerRate: 1.0,
+        thirstRate: 1.0,
+        gatherBonus: 1.0,
+        moveSpeed: 1.0
+    },
+    rainy: {
+        name: '🌧️ 下雨',
+        effect: '雨水落下，可以收集水源，但移動變慢。',
+        hungerRate: 1.1,
+        thirstRate: 0.8,
+        gatherBonus: 0.8,
+        moveSpeed: 1.5,
+        healthLoss: 2
+    },
+    storm: {
+        name: '⛈️ 暴風雨',
+        effect: '狂風暴雨！待在庇護所最安全。',
+        hungerRate: 1.2,
+        thirstRate: 0.6,
+        gatherBonus: 0.5,
+        moveSpeed: 2.0,
+        healthLoss: 5
+    },
+    fog: {
+        name: '🌫️ 大霧',
+        effect: '濃霧瀰漫，能見度極低，容易迷路。',
+        hungerRate: 1.0,
+        thirstRate: 1.0,
+        gatherBonus: 0.7,
+        moveSpeed: 1.8,
+        healthLoss: 1
+    }
+};
+
+// ==================== 技能系統函數 ====================
+// 獲取技能加成
+function getSkillBonus(skillName) {
+    if (!gameState.skills || !gameState.skills[skillName]) {
+        return 1.0; // 如果技能不存在，返回默認值
+    }
+    const skill = gameState.skills[skillName];
+    return 1 + (skill.level - 1) * 0.15; // 每級增加15%效果
+}
+
+// 技能經驗獲取
+function gainExp(skillName, amount) {
+    if (!gameState.skills || !gameState.skills[skillName]) {
+        return; // 如果技能系統未初始化，直接返回
+    }
+    
+    const skill = gameState.skills[skillName];
+    skill.exp += amount;
+    
+    // 檢查升級
+    while (skill.exp >= skill.maxExp) {
+        skill.exp -= skill.maxExp;
+        skill.level++;
+        skill.maxExp = Math.floor(skill.maxExp * 1.5);
+        showLevelUp(skillName, skill.level);
+    }
+    
+    updateSkillUI();
+}
+
+// 顯示升級通知
+function showLevelUp(skillName, level) {
+    const skillNames = {
+        hunting: '狩獵',
+        crafting: '製作',
+        gathering: '採集',
+        survival: '生存'
+    };
+    
+    const notification = document.createElement('div');
+    notification.className = 'level-up-notification';
+    notification.innerHTML = `
+        <h2>🎉 升級！</h2>
+        <p>${skillNames[skillName]} 等級提升至 Lv.${level}</p>
+    `;
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.style.opacity = '0';
+        setTimeout(() => notification.remove(), 500);
+    }, 2000);
+}
+
+// 更新技能UI
+function updateSkillUI() {
+    if (!gameState.skills) return;
+    
+    for (let skillName in gameState.skills) {
+        const skill = gameState.skills[skillName];
+        const progress = (skill.exp / skill.maxExp) * 100;
+        
+        const progressBar = document.getElementById(`${skillName}Progress`);
+        const levelText = document.getElementById(`${skillName}Level`);
+        
+        if (progressBar) progressBar.style.width = progress + '%';
+        if (levelText) levelText.textContent = skill.level;
+    }
+}
+
+// ==================== 天氣系統函數 ====================
+// 天氣變化
+function changeWeather() {
+    const weathers = ['sunny', 'sunny', 'cloudy', 'cloudy', 'rainy', 'storm', 'fog'];
+    const newWeather = weathers[Math.floor(Math.random() * weathers.length)];
+    gameState.weather = newWeather;
+    gameState.weatherDuration = Math.floor(Math.random() * 3) + 2;
+    updateWeatherUI();
+}
+
+// 更新天氣UI
+function updateWeatherUI() {
+    const weather = weatherTypes[gameState.weather];
+    const weatherStatus = document.getElementById('weatherStatus');
+    const weatherEffect = document.getElementById('weatherEffect');
+    
+    if (weatherStatus) weatherStatus.textContent = weather.name;
+    if (weatherEffect) weatherEffect.textContent = weather.effect;
+}
+
+// 天氣影響
+function applyWeatherEffects() {
+    const weather = weatherTypes[gameState.weather];
+    
+    // 如果在惡劣天氣中且沒有庇護所
+    if ((gameState.weather === 'storm' || gameState.weather === 'rainy' || gameState.weather === 'fog') 
+        && gameState.currentNode !== 'buildShelter' 
+        && gameState.currentNode !== 'rest'
+        && weather.healthLoss) {
+        changeHealth(-weather.healthLoss);
+    }
+}
+
+// ==================== 時間系統 ====================
 let timeCounter = 0;
 const timeLabels = {
     morning: '☀️ 早晨',
     afternoon: '🌤️ 下午',
-    evening: '🌅  傍晚',
+    evening: '🌅 傍晚',
     night: '🌙 夜晚'
 };
 
+// 時間推進
+function passTime(hours) {
+    const weather = weatherTypes[gameState.weather] || weatherTypes.sunny;
+    const survivalBonus = getSkillBonus('survival');
+    
+    // 天氣影響移動時間
+    const actualHours = hours * (weather.moveSpeed || 1.0);
+    timeCounter += actualHours;
+    
+    // 每4小時換一個時段
+    if (timeCounter >= 4) {
+        timeCounter = 0;
+        const times = ['morning', 'afternoon', 'evening', 'night'];
+        const currentIndex = times.indexOf(gameState.timeOfDay);
+        gameState.timeOfDay = times[(currentIndex + 1) % times.length];
+        
+        // 如果回到早晨，天數+1
+        if (gameState.timeOfDay === 'morning') {
+            gameState.day++;
+            
+            // 天氣變化
+            gameState.weatherDuration--;
+            if (gameState.weatherDuration <= 0) {
+                changeWeather();
+            }
+        }
+        
+        // 生存技能經驗
+        gainExp('survival', 5);
+    }
+    
+    // 隨時間降低數值（生存技能減少消耗）
+    const hungerLoss = 5 * actualHours * (weather.hungerRate || 1.0) / survivalBonus;
+    const thirstLoss = 7 * actualHours * (weather.thirstRate || 1.0) / survivalBonus;
+    
+    changeHunger(-hungerLoss);
+    changeThirst(-thirstLoss);
+    
+    // 天氣影響
+    applyWeatherEffects();
+    
+    // 如果飢餓或口渴太低，扣血
+    if (gameState.hunger < 20) changeHealth(-3 * actualHours);
+    if (gameState.thirst < 20) changeHealth(-5 * actualHours);
+    
+    updateUI();
+}
 // 遊戲節點
 const gameNodes = {
     start: {
@@ -118,19 +324,25 @@ const gameNodes = {
     },
     
     gather: {
-        location: '🌲 森林中央',
-        text: () => {
-            const woodAmount = Math.floor(Math.random() * 3) + 2;
-            const stoneAmount = Math.floor(Math.random() * 2) + 1;
-            addItem('wood', woodAmount);
-            addItem('stone', stoneAmount);
-            return `你收集了 ${woodAmount} 個木材和 ${stoneAmount} 個石頭。`;
-        },
-        choices: [
-            { text: '🪵 繼續收集', nextNode: 'gather', action: () => passTime(1) },
-            { text: '🔙 返回', nextNode: 'start' }
-        ]
+    location: '🌲 森林中央',
+    text: () => {
+        const gatheringBonus = getSkillBonus('gathering');
+        const weather = weatherTypes[gameState.weather];
+        const totalBonus = gatheringBonus * (weather.gatherBonus || 1.0);
+        
+        const woodAmount = Math.floor((Math.random() * 3 + 2) * totalBonus);
+        const stoneAmount = Math.floor((Math.random() * 2 + 1) * totalBonus);
+        addItem('wood', woodAmount);
+        addItem('stone', stoneAmount);
+        gainExp('gathering', 10);
+        
+        return `你收集了 ${woodAmount} 個木材和 ${stoneAmount} 個石頭。（採集經驗 +10）`;
     },
+    choices: [
+        { text: '🪵 繼續收集', nextNode: 'gather', action: () => passTime(1) },
+        { text: '🔙 返回', nextNode: 'start' }
+    ]
+},
     
     buildShelter: {
         location: '🏕️ 你的營地',
@@ -227,7 +439,8 @@ const gameNodes = {
             removeItem('stone', 2);
             addItem('axe', 1);
             passTime(2);
-            return '你製作了一把斧頭！現在你可以更快地收集木材了。';
+            gainExp('crafting', 25);
+            return '你製作了一把斧頭！現在你可以更快地收集木材了。（製作經驗 +25）';
         },
         choices: [
             { text: '🔙 返回', nextNode: 'craft' }
@@ -253,7 +466,8 @@ craftRope: {
         removeItem('wood', 5);
         addItem('rope', 2);
         passTime(2);
-        return '你用樹皮編織了繩索。繩索有很多用途。';
+        gainExp('crafting', 10);
+        return '你用樹皮編織了繩索。繩索有很多用途。（製作經驗 +10）';
     },
     choices: [
         { text: '🔙 返回', nextNode: 'craft' }
@@ -332,27 +546,35 @@ craftTrapItem: {
         ]
     },
     
-    huntDeer: {
-        location: '⛰️ 高山地帶',
-        text: () => {
-            const hasWeapon = hasItem('spear') || hasItem('bow');
-            if (hasWeapon) {
-                const success = Math.random() > 0.3;
-                if (success) {
-                    addItem('meat', 4);
-                    addItem('pelt', 2);
-                    return '你成功獵殺了一頭鹿！獲得了大量的肉和獸皮。';
-                } else {
-                    return '鹿群聽到了你的腳步聲，逃跑了。你空手而歸。';
-                }
+   huntDeer: {
+    location: '⛰️ 高山地帶',
+    text: () => {
+        const hasWeapon = hasItem('spear') || hasItem('bow');
+        if (hasWeapon) {
+            const huntingBonus = getSkillBonus('hunting');
+            const baseChance = hasItem('bow') ? 0.7 : 0.5;
+            const finalChance = Math.min(0.95, baseChance * huntingBonus);
+            const success = Math.random() < finalChance;
+            
+            if (success) {
+                const meatAmount = Math.floor(4 * huntingBonus);
+                const peltAmount = Math.floor(2 * huntingBonus);
+                addItem('meat', meatAmount);
+                addItem('pelt', peltAmount);
+                gainExp('hunting', 20);
+                return `你成功獵殺了一頭鹿！獲得了 ${meatAmount} 個肉和 ${peltAmount} 個獸皮。（狩獵經驗 +20）`;
             } else {
-                return '沒有武器，你無法獵殺鹿。你需要長矛或弓箭。';
+                gainExp('hunting', 5);
+                return '鹿群聽到了你的腳步聲，逃跑了。你空手而歸。（狩獵經驗 +5）';
             }
-        },
-        choices: [
-            { text: '🔙 返回山腰', nextNode: 'mountain' }
-        ]
+        } else {
+            return '沒有武器，你無法獵殺鹿。你需要長矛或弓箭。';
+        }
     },
+    choices: [
+        { text: '🔙 返回山腰', nextNode: 'mountain' }
+    ]
+},
     
     huntBear: {
         location: '⛰️ 高山地帶',
@@ -363,19 +585,23 @@ craftTrapItem: {
                 if (success) {
                     addItem('meat', 8);
                     addItem('pelt', 4);
-                    return '經過一番激烈的戰鬥，你成功獵殺了一頭大熊！這是巨大的收穫！';
+                    gainExp('hunting', 30);
+                    return '經過一番激烈的戰鬥，你成功獵殺了一頭大熊！這是巨大的收穫！（狩獵經驗 +30）';
                 } else {
                     changeHealth(-40);
-                    return '熊反擊了！你受了重傷，勉強逃脫。下次需要更好的準備。';
+                    gainExp('hunting', 5);
+                    return '熊反擊了！你受了重傷，勉強逃脫。下次需要更好的準備。（狩獵經驗 +5）';
                 }
             } else if (hasItem('spear')) {
                 changeHealth(-25);
                 addItem('meat', 3);
                 addItem('pelt', 1);
-                return '用長矛對付熊太冒險了！雖然你成功了，但也受了傷。';
+                gainExp('hunting', 10);
+                return '用長矛對付熊太冒險了！雖然你成功了，但也受了傷。（狩獵經驗 +10）';
             } else {
                 changeHealth(-50);
-                return '你赤手空拳面對熊！幸好你跑得快，但還是受了重傷。';
+                gainExp('hunting', 5);
+                return '你赤手空拳面對熊！幸好你跑得快，但還是受了重傷。（狩獵經驗 +5)';
             }
         },
         choices: [
@@ -389,6 +615,7 @@ craftTrapItem: {
             addItem('stone', 5);
             if (Math.random() > 0.7) {
                 addItem('herb', 2);
+                gainExp('gathering', 10);
                 return '你找到了大量優質石頭，還意外發現了一些藥草！';
             }
             return '你收集了一些高品質的石頭，可以用來製作更好的工具。';
@@ -433,12 +660,14 @@ craftTrapItem: {
             if (isPoisoned) {
                 addItem('mushroom', 1);
                 changeHealth(-15);
+                gainExp('gathering', 5);
                 gameState.poisoned = true;
-                return '你採集了一些蘑菇，但不小心碰到了有毒的植物！你感到頭暈。';
+                return '你採集了一些蘑菇，但不小心碰到了有毒的植物！你感到頭暈。[採集經驗+5]';
             } else {
                 addItem('mushroom', 3);
                 addItem('herb', 2);
-                return '你小心地採集了蘑菇和藥草。這些在沼澤中很常見。';
+                gainExp('gathering', 10);
+                return '你小心地採集了蘑菇和藥草。這些在沼澤中很常見。[採集經驗+10]';
             }
         },
         choices: [
@@ -604,13 +833,6 @@ craftTrapItem: {
     }
 };
 
-// 初始化遊戲
-function init() {
-    updateUI();
-    showNode(gameState.currentNode);
-    startGameLoop();
-}
-
 // 顯示節點
 function showNode(nodeId) {
     const node = gameNodes[nodeId];
@@ -705,9 +927,14 @@ function changeHealth(amount) {
     updateUI();
 }
 
-// 時間推進
+// 時間推進（修改版）
 function passTime(hours) {
-    timeCounter += hours;
+    const weather = weatherTypes[gameState.weather];
+    const survivalBonus = getSkillBonus('survival');
+    
+    // 天氣影響移動時間
+    const actualHours = hours * (weather.moveSpeed || 1.0);
+    timeCounter += actualHours;
     
     // 每4小時換一個時段
     if (timeCounter >= 4) {
@@ -719,16 +946,31 @@ function passTime(hours) {
         // 如果回到早晨，天數+1
         if (gameState.timeOfDay === 'morning') {
             gameState.day++;
+            
+            // 天氣變化
+            gameState.weatherDuration--;
+            if (gameState.weatherDuration <= 0) {
+                changeWeather();
+            }
         }
+        
+        // 生存技能經驗
+        gainExp('survival', 5);
     }
     
-    // 隨時間降低數值
-    changeHunger(-5 * hours);
-    changeThirst(-7 * hours);
+    // 隨時間降低數值（生存技能減少消耗）
+    const hungerLoss = 5 * actualHours * (weather.hungerRate || 1.0) / survivalBonus;
+    const thirstLoss = 7 * actualHours * (weather.thirstRate || 1.0) / survivalBonus;
+    
+    changeHunger(-hungerLoss);
+    changeThirst(-thirstLoss);
+    
+    // 天氣影響
+    applyWeatherEffects();
     
     // 如果飢餓或口渴太低，扣血
-    if (gameState.hunger < 20) changeHealth(-3 * hours);
-    if (gameState.thirst < 20) changeHealth(-5 * hours);
+    if (gameState.hunger < 20) changeHealth(-3 * actualHours);
+    if (gameState.thirst < 20) changeHealth(-5 * actualHours);
     
     updateUI();
 }
@@ -795,5 +1037,13 @@ function gameOver() {
     document.getElementById('choicesContainer').innerHTML = '';
 }
 
+// 初始化遊戲
+function init() {
+    changeWeather();
+    updateSkillUI(); 
+    updateUI();
+    showNode(gameState.currentNode);
+    startGameLoop();
+}
 // 啟動遊戲
 init();
